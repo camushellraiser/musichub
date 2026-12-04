@@ -12,3 +12,6 @@ PKCE + state, session-only token storage and refresh, playback controls, top ite
 
 ## Validation pending
 Live OAuth/API testing requires a Spotify developer application and a Premium owner account. Pages must be enabled separately. SVG web icon included; iOS home screen icon and offline support not yet verified. Spotify policy: https://developer.spotify.com/policy
+
+## v0.4 — Music Analytics
+Open `analytics.html` from the navigation. Manually select your own unzipped Spotify Extended Streaming History audio JSON files. The standalone page has a content security policy blocking network requests and does not use OAuth or the Spotify API. Imported music records exist in memory only; a reload clears them. Do not mix basic and extended exports. Rankings sum recorded listening milliseconds and use UTC end timestamps; exact matching records are deduplicated heuristically. Synthetic tests cover totals, artist/year/date filters, skip flags, streaks, missing album metadata and duplicate input. Real export and iPhone UI testing remain pending.
