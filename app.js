@@ -48,7 +48,13 @@ async function topItems(root){
   function renderRanking(section,data,type){
     const items=data?.items||[];section.replaceChildren(el('div','tag',type==='tracks'?'TRACKS':'ARTISTS'),el('h2','',heading(type)));
     if(!items.length){empty(section,tr('Spotify aún no tiene suficientes datos para este periodo.','Spotify has no results for this period yet.'));return}
-    const podium=el('div','rank-podium');
+    if(type==='tracks'){
+ const selectBox=el('div','rank-selection'),selected=new Set(),name=el('input');name.placeholder=tr('Nombre de playlist privada','Private playlist name');
+ const picks=el('div','rank-picks');const make=button(tr('Crear con selección','Create from selection'),async()=>{if(!name.value.trim()||!selected.size)throw Error(tr('Escribe un nombre y selecciona canciones.','Enter a name and select tracks.'));const created=await api('/me/playlists','POST',{name:name.value.trim(),public:false});if(!validId(created?.id))throw Error(tr('Playlist creada, pero no se recibió su ID.','Playlist created, but no ID was returned.'));try{await api('/playlists/'+created.id+'/items','POST',{uris:[...selected]})}catch(e){throw Error(tr('Se creó la playlist, pero no se pudieron agregar las canciones: ','Playlist created, but tracks could not be added: ')+e.message)}notice(tr('Playlist creada con las canciones seleccionadas.','Playlist created with selected tracks.'));name.value='';selected.clear();for(const input of picks.querySelectorAll('input'))input.checked=false});
+ for(const item of items){if(!validUri(item.uri))continue;const label=el('label','rank-pick'),check=el('input');check.type='checkbox';check.addEventListener('change',()=>{if(check.checked)selected.add(item.uri);else selected.delete(item.uri)});label.append(check,el('span','',item.name));picks.append(label)}
+ const disclosure=el('details');disclosure.append(el('summary','',tr('Crear playlist desde selección manual','Create playlist from manual selection')),picks,name,make);selectBox.append(disclosure);section.append(selectBox)
+ }
+ const podium=el('div','rank-podium');
     for(const [i,item] of items.slice(0,3).entries()){
       const card=el('div','rank-card');card.append(el('span','rank-number','#'+(i+1)));
       const image=art(item);image.className='rank-art';const u=spotifyLink(item.external_urls?.spotify);
@@ -119,10 +125,10 @@ async function proPlaylists(root){
  }
  bar.append(name,button(tr('Crear','Create'),async()=>{if(!name.value.trim())throw Error(tr('Escribe un nombre.','Enter a name.'));const x=await api('/me/playlists','POST',{name:name.value.trim(),public:false});name.value='';offset=0;await load();if(x?.id)await openList(x)}));p.append(bar,out);root.replaceChildren(p,detail);await load()
 }
-function applyTheme(){const t=localStorage.getItem('mh.theme')||'auto';document.documentElement.dataset.theme=t}
+function applyTheme(){const t=localStorage.getItem('mh.theme')||'dark';document.documentElement.dataset.theme=t}
 async function systemCenter(root){
  const p=panel('System Center');p.append(field(tr('Versión','Version'),VERSION),field(tr('Conexión','Connection'),session?tr('Sesión activa','Session active'):tr('Desconectado','Disconnected')),field(tr('Vencimiento de token','Token expiry'),session?.expires?new Date(session.expires).toLocaleString():'—'),field(tr('Límite temporal','Rate limit'),blockedUntil>Date.now()?new Date(blockedUntil).toLocaleTimeString():tr('Sin bloqueo detectado','No active block')));
- const theme=el('select');for(const [v,es,en] of [['auto','Automático','Automatic'],['dark','Oscuro','Dark'],['light','Claro','Light']]){const o=el('option','',tr(es,en));o.value=v;theme.append(o)}theme.value=localStorage.getItem('mh.theme')||'auto';theme.addEventListener('change',()=>{try{localStorage.setItem('mh.theme',theme.value);applyTheme()}catch(e){notice(e.message,true)}});p.append(el('h3','',tr('Apariencia','Appearance')),theme);
+ const theme=el('select');for(const [v,es,en] of [['auto','Automático','Automatic'],['dark','Oscuro','Dark'],['light','Claro','Light']]){const o=el('option','',tr(es,en));o.value=v;theme.append(o)}theme.value=localStorage.getItem('mh.theme')||'dark';theme.addEventListener('change',()=>{try{localStorage.setItem('mh.theme',theme.value);applyTheme()}catch(e){notice(e.message,true)}});p.append(el('h3','',tr('Apariencia','Appearance')),theme);
  const status=el('div');p.append(button(tr('Probar conexión API','Test API connection'),async()=>{const d=await api('/me');status.replaceChildren(field(tr('Cuenta autorizada','Authorized account'),d?.display_name||d?.id||'—'),field('API','OK'))}),status,link('https://www.spotify.com/account/apps/',tr('Revocar acceso desde Spotify ↗','Revoke access in Spotify ↗'),'external'));root.replaceChildren(p)
 }
 
